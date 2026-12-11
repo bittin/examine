@@ -18,7 +18,7 @@ use itertools::Itertools;
 use log::{error, warn};
 use std::{collections::HashMap, fs, path::PathBuf, str::FromStr};
 
-const REPOSITORY: &str = "https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine";
+const REPOSITORY: &str = "https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine";
 
 pub struct AppModel {
     core: Core,

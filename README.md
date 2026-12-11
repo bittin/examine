@@ -1,7 +1,7 @@
 > [!IMPORTANT]
-> Examine's repository is now hosted on the [COSMIC Orbit Forge](https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine)! The [GitHub repository](https://github.com/cosmic-ext-orbit/cosmic-ext-examine) currently serves as a mirror.
+> Examine's repository is now hosted on the [COSMIC Orbit Forge](https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine)! The [GitHub repository](https://github.com/cosmic-ext-orbit/cosmic-ext-examine) currently serves as a mirror.
 >
-> Any issues/PRs must go to the [new repository](https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine).
+> Any issues/PRs must go to the [new repository](https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine).
 
 <div align="center">
   <br>

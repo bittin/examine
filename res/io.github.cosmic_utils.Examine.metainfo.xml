@@ -32,7 +32,7 @@
       <caption xml:lang="hu">Disztribúció oldal</caption>
       <caption xml:lang="pl">Strona Dystrybucji</caption>
       <caption xml:lang="uk">Сторінка дистрибутива</caption>
-      <image type="source" width="1024" height="656">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine/raw/branch/main/res/screenshots/distribution.png</image>
+      <image type="source" width="1024" height="656">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine/raw/branch/main/res/screenshots/distribution.png</image>
     </screenshot>
     <screenshot>
       <caption>USBs Page</caption>
@@ -41,7 +41,7 @@
       <caption xml:lang="hu">USB-eszközök oldal</caption>
       <caption xml:lang="pl">Strona z USB</caption>
       <caption xml:lang="uk">Сторінка USB-пристроїв</caption>
-      <image type="source" width="1024" height="656">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine/raw/branch/main/res/screenshots/usb-devices.png</image>
+      <image type="source" width="1024" height="656">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine/raw/branch/main/res/screenshots/usb-devices.png</image>
     </screenshot>
   </screenshots>
   <releases>
@@ -93,12 +93,12 @@
       </description>
     </release>
   </releases>
-  <url type="homepage">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine</url>
-  <url type="bugtracker">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine/issues</url>
-  <url type="translate">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine/src/branch/main/i18n</url>
+  <url type="homepage">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine</url>
+  <url type="bugtracker">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine/issues</url>
+  <url type="translate">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine/src/branch/main/i18n</url>
   <url type="contact">https://sungsphinx.codeberg.page/</url>
-  <url type="vcs-browser">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine</url>
-  <url type="contribute">https://code.cosmic-utils.org/sungsphinx/cosmic-ext-examine/CONTRIBUTING.md</url>
+  <url type="vcs-browser">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine</url>
+  <url type="contribute">https://cosmic-orbit.edfloreshz.dev/sungsphinx/cosmic-ext-examine/CONTRIBUTING.md</url>
   <categories>
     <category>Utility</category>
     <category>System</category>
