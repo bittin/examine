@@ -254,273 +254,165 @@ impl Application for AppModel {
                         .into();
                 };
 
-                let mut list = list_column();
+                let mut list = widget::settings::section();
 
-                list = list.add(settings::item(
+                list = list.add(settings::flex_item(
                     fl!("pretty-name"),
                     widget::text::body(osrelease.pretty_name().to_string()),
                 ));
-                list = list.add(settings::item(
+                list = list.add(settings::flex_item(
                     fl!("name"),
                     widget::text::body(osrelease.name().to_string()),
                 ));
-                if let Some(version) = osrelease.version() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("version"),
-                            widget::text::body(version.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(version_id) = osrelease.version_id() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("version-id"),
-                            widget::text::body(version_id.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
+                list = list.add_maybe(osrelease.version().map(|version| {
+                    settings::flex_item(fl!("version"), widget::text::body(version.to_string()))
+                }));
+                list = list.add_maybe(osrelease.version_id().map(|id| {
+                    settings::flex_item(fl!("version-id"), widget::text::body(id.to_string()))
+                }));
                 list = list.add(settings::item(
                     fl!("id"),
                     widget::text::body(osrelease.id().to_string()),
                 ));
-                if let Some(mut id_like) = osrelease.id_like() {
-                    list = list.add(
-                        settings::flex_item(fl!("id-like"), widget::text::body(id_like.join(", ")))
-                            .align_items(Alignment::Center),
-                    );
+                list = list.add_maybe(osrelease.id_like().map(|mut like| {
+                    settings::flex_item(fl!("id-like"), widget::text::body(like.join(", ")))
+                }));
+
+                if let Some(codename) = osrelease.version_codename()
+                    && !codename.to_string().is_empty()
+                {
+                    list = list.add(settings::flex_item(
+                        fl!("version-codename"),
+                        widget::text::body(codename.to_string()),
+                    ));
                 }
-                if let Some(version_codename) = osrelease.version_codename() {
-                    // Fedora (and possibly other distros) set VERSION_CODENAME to a blank string, so check if it is empty
-                    if !version_codename.to_string().is_empty() {
-                        list = list.add(
-                            settings::flex_item(
-                                fl!("version-codename"),
-                                widget::text::body(version_codename.to_string()),
-                            )
-                            .align_items(Alignment::Center),
-                        );
-                    }
-                }
-                if let Some(build_id) = osrelease.build_id() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("build-id"),
-                            widget::text::body(build_id.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(image_id) = osrelease.image_id() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("image-id"),
-                            widget::text::body(image_id.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(image_version) = osrelease.image_version() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("image-version"),
-                            widget::text::body(image_version.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(vendor_name) = osrelease.vendor_name() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("vendor-name"),
-                            widget::text::body(vendor_name.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(ansi_color) = osrelease.ansi_color() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("ansi-color"),
-                            widget::text::body(ansi_color.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(logo) = osrelease.logo() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("logo"),
-                            row::with_capacity(2)
-                                .push(icon::from_name(logo.to_string()))
-                                .push(widget::text::body(logo.to_string()))
-                                .align_y(Alignment::Center)
-                                .spacing(spacing.space_xxxs),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(cpe_name) = osrelease.cpe_name() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("cpe-name"),
-                            widget::text::body(cpe_name.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(home_url)) = osrelease.home_url() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("home-url"),
-                            widget::button::link(home_url.to_string())
-                                .on_press(Message::LaunchUrl(home_url.to_string())),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(support_url)) = osrelease.support_url() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("vendor-url"),
-                            widget::button::link(support_url.to_string())
-                                .on_press(Message::LaunchUrl(support_url.to_string())),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(documentation_url)) = osrelease.documentation_url() {
-                    list = list.add(
+
+                list = list.add_maybe(osrelease.build_id().map(|build_id| {
+                    settings::flex_item(fl!("build-id"), widget::text::body(build_id))
+                }));
+                list = list.add_maybe(osrelease.image_id().map(|image_id| {
+                    settings::flex_item(fl!("image-id"), widget::text::body(image_id))
+                }));
+                list = list.add_maybe(osrelease.image_version().map(|image_version| {
+                    settings::flex_item(fl!("image-version"), widget::text::body(image_version))
+                }));
+                list = list.add_maybe(osrelease.vendor_name().map(|vendor_name| {
+                    settings::flex_item(fl!("vendor-name"), widget::text::body(vendor_name))
+                }));
+                list = list.add_maybe(osrelease.ansi_color().map(|ansi_color| {
+                    settings::flex_item(fl!("ansi-color"), widget::text::body(ansi_color))
+                }));
+                list = list.add_maybe(osrelease.logo().map(|logo| {
+                    settings::flex_item(
+                        fl!("logo"),
+                        row::with_capacity(2)
+                            .push(icon::from_name(logo.to_string()))
+                            .push(widget::text::body(logo.to_string()))
+                            .align_y(Alignment::Center)
+                            .spacing(spacing.space_xxxs),
+                    )
+                }));
+                list = list.add_maybe(osrelease.cpe_name().map(|cpe_name| {
+                    settings::flex_item(fl!("cpe-name"), widget::text::body(cpe_name))
+                }));
+
+                list = list.add_maybe(osrelease.home_url().unwrap().map(|home_url| {
+                    settings::flex_item(
+                        fl!("home-url"),
+                        widget::button::link(home_url.to_string())
+                            .on_press(Message::LaunchUrl(home_url.to_string())),
+                    )
+                    .align_items(Alignment::Center)
+                }));
+                list = list.add_maybe(osrelease.vendor_url().unwrap().map(|vendor_url| {
+                    settings::flex_item(
+                        fl!("vendor-url"),
+                        widget::button::link(vendor_url.to_string())
+                            .on_press(Message::LaunchUrl(vendor_url.to_string())),
+                    )
+                    .align_items(Alignment::Center)
+                }));
+                list = list.add_maybe(osrelease.documentation_url().unwrap().map(
+                    |documentation_url| {
                         settings::flex_item(
                             fl!("doc-url"),
                             widget::button::link(documentation_url.to_string())
                                 .on_press(Message::LaunchUrl(documentation_url.to_string())),
                         )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(support_url)) = osrelease.support_url() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("support-url"),
-                            widget::button::link(support_url.to_string())
-                                .on_press(Message::LaunchUrl(support_url.to_string())),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(bug_report_url)) = osrelease.bug_report_url() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("bug-report-url"),
-                            widget::button::link(bug_report_url.to_string())
-                                .on_press(Message::LaunchUrl(bug_report_url.to_string())),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Ok(Some(privacy_policy_url)) = osrelease.privacy_policy_url() {
-                    list = list.add(
+                        .align_items(Alignment::Center)
+                    },
+                ));
+                list = list.add_maybe(osrelease.support_url().unwrap().map(|support_url| {
+                    settings::flex_item(
+                        fl!("support-url"),
+                        widget::button::link(support_url.to_string())
+                            .on_press(Message::LaunchUrl(support_url.to_string())),
+                    )
+                    .align_items(Alignment::Center)
+                }));
+                list = list.add_maybe(osrelease.bug_report_url().unwrap().map(|bug_report_url| {
+                    settings::flex_item(
+                        fl!("bug-report-url"),
+                        widget::button::link(bug_report_url.to_string())
+                            .on_press(Message::LaunchUrl(bug_report_url.to_string())),
+                    )
+                    .align_items(Alignment::Center)
+                }));
+                list = list.add_maybe(osrelease.privacy_policy_url().unwrap().map(
+                    |privacy_policy_url| {
                         settings::flex_item(
                             fl!("privacy-policy-url"),
                             widget::button::link(privacy_policy_url.to_string())
                                 .on_press(Message::LaunchUrl(privacy_policy_url.to_string())),
                         )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(support_end) = osrelease.support_end().unwrap_or_default().take() {
-                    list = list.add(
+                        .align_items(Alignment::Center)
+                    },
+                ));
+
+                list = list.add_maybe(osrelease.support_end().unwrap_or_default().take().map(
+                    |support_end| {
                         settings::flex_item(
                             fl!("support-end"),
                             widget::text::body(support_end.to_string()),
                         )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(variant) = osrelease.variant() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("variant"),
-                            widget::text::body(variant.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(variant_id) = osrelease.variant_id() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("variant-id"),
-                            widget::text::body(variant_id.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(default_hostname) = osrelease.default_hostname() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("default-hostname"),
-                            widget::text::body(default_hostname.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(architecture) = osrelease.architecture() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("arch"),
-                            widget::text::body(architecture.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(sysext_level) = osrelease.sysext_level() {
-                    list = list.add(
-                        settings::flex_item(
-                            "SYSEXT_LEVEL",
-                            widget::text::body(sysext_level.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(mut sysext_scope) = osrelease.sysext_scope() {
-                    list = list.add(
-                        settings::flex_item(
-                            "SYSEXT_SCOPE",
-                            widget::text::body(sysext_scope.join(", ")),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(confext_level) = osrelease.confext_level() {
-                    list = list.add(
-                        settings::flex_item(
-                            "CONFEXT_LEVEL",
-                            widget::text::body(confext_level.to_string()),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(mut confext_scope) = osrelease.confext_scope() {
-                    list = list.add(
-                        settings::flex_item(
-                            "CONFEXT_SCOPE",
-                            widget::text::body(confext_scope.join(", ")),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
-                if let Some(mut portable_prefixes) = osrelease.portable_prefixes() {
-                    list = list.add(
-                        settings::flex_item(
-                            fl!("portable-prefixes"),
-                            widget::text::body(portable_prefixes.join(", ")),
-                        )
-                        .align_items(Alignment::Center),
-                    );
-                }
+                    },
+                ));
+                list = list.add_maybe(osrelease.variant().map(|variant| {
+                    settings::flex_item(fl!("variant"), widget::text::body(variant))
+                }));
+                list = list.add_maybe(osrelease.variant_id().map(|variant_id| {
+                    settings::flex_item(fl!("variant-id"), widget::text::body(variant_id))
+                }));
+                list = list.add_maybe(osrelease.default_hostname().map(|default_hostname| {
+                    settings::flex_item(
+                        fl!("default-hostname"),
+                        widget::text::body(default_hostname),
+                    )
+                }));
+                list = list.add_maybe(osrelease.architecture().map(|architecture| {
+                    settings::flex_item(fl!("arch"), widget::text::body(architecture))
+                }));
+                list = list.add_maybe(osrelease.sysext_level().map(|sysext_level| {
+                    settings::flex_item("SYSEXT_LEVEL", widget::text::body(sysext_level))
+                }));
+                list = list.add_maybe(osrelease.sysext_scope().map(|mut sysext_scope| {
+                    settings::flex_item("SYSEXT_SCOPE", widget::text::body(sysext_scope.join(", ")))
+                }));
+                list = list.add_maybe(osrelease.confext_level().map(|confext_level| {
+                    settings::flex_item("CONFEXT_LEVEL", widget::text::body(confext_level))
+                }));
+                list = list.add_maybe(osrelease.confext_scope().map(|mut confext_level| {
+                    settings::flex_item(
+                        "CONFEXT_SCOPE",
+                        widget::text::body(confext_level.join(", ")),
+                    )
+                }));
+                list = list.add_maybe(osrelease.portable_prefixes().map(|mut prefixes| {
+                    settings::flex_item(
+                        fl!("portable-prefixes"),
+                        widget::text::body(prefixes.join(", ")),
+                    )
+                }));
 
                 widget::column::with_capacity(2)
                     .spacing(spacing.space_xxs)
