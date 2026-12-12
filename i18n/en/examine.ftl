@@ -3,6 +3,7 @@ app-title = Examine
 about = About
 view = View
 no-page = Select a Page
+dismiss = Dismiss
 
 home = Home
 distribution = Distribution

@@ -29,10 +29,21 @@ pub struct AppModel {
     config: Config,
     flatpak: bool,
     lscpu: Option<String>,
+    lscpu_success: bool,
     lspci: Option<String>,
+    lspci_success: bool,
     lsusb: Option<String>,
+    lsusb_success: bool,
     osrelease: Option<OsRelease>,
     osrelease_error: Option<String>,
+    dialog_last_shown: Option<Page>,
+}
+
+pub struct DialogInfo {
+    title: String,
+    icon: widget::icon::Named,
+    body: String,
+    debug_info: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -42,6 +53,7 @@ pub enum Message {
     ToggleContextPage(ContextPage),
     ToggleContextDrawer,
     UpdateConfig(Config),
+    DismissDialog,
 }
 
 impl Application for AppModel {
@@ -96,12 +108,6 @@ impl Application for AppModel {
                 ("VandaLHJ", ""),
             ]);
 
-        // nav.insert()
-        //     .text(fl!("home"))
-        //     .data::<Page>(Page::Home)
-        //     .icon(icon::from_name("go-home-symbolic"))
-        //     .activate();
-
         nav.insert()
             .text(fl!("distribution"))
             .data::<Page>(Page::Distribution)
@@ -137,17 +143,22 @@ impl Application for AppModel {
                 .unwrap_or_default(),
             flatpak: flatpak,
             lscpu: None,
+            lscpu_success: true,
             lspci: None,
+            lspci_success: true,
             lsusb: None,
+            lsusb_success: true,
             osrelease: None,
             osrelease_error: None,
+            dialog_last_shown: None,
         };
 
         let lscpu_cmd = std::process::Command::new("lscpu").output();
         if lscpu_cmd.is_ok() {
             app.lscpu = Some(String::from_utf8(lscpu_cmd.unwrap().stdout).unwrap());
         } else if let Err(e) = lscpu_cmd {
-            app.lscpu = Some(fl!("error-occurred-with-msg", error = e.to_string()));
+            app.lscpu = Some(e.to_string());
+            app.lscpu_success = false;
             error!("lscpu command failed: {}", e);
         }
 
@@ -155,7 +166,8 @@ impl Application for AppModel {
         if lspci_cmd.is_ok() {
             app.lspci = Some(String::from_utf8(lspci_cmd.unwrap().stdout).unwrap());
         } else if let Err(e) = lspci_cmd {
-            app.lspci = Some(fl!("error-occurred-with-msg", error = e.to_string()));
+            app.lspci = Some(e.to_string());
+            app.lspci_success = false;
             error!("lspci command failed: {}", e);
         }
 
@@ -163,7 +175,8 @@ impl Application for AppModel {
         if lsusb_cmd.is_ok() {
             app.lsusb = Some(String::from_utf8(lsusb_cmd.unwrap().stdout).unwrap());
         } else if let Err(e) = lsusb_cmd {
-            app.lsusb = Some(fl!("error-occurred-with-msg", error = e.to_string()));
+            app.lsusb = Some(e.to_string());
+            app.lsusb_success = false;
             error!("lsusb command failed: {}", e);
         }
 
@@ -187,7 +200,7 @@ impl Application for AppModel {
 
         if app.osrelease.is_none() {
             error!(
-                "failed to fetch os-release information (Flatpak: {}): {}",
+                "failed to fetch os-release information (flatpak: {}): {}",
                 flatpak,
                 app.osrelease_error.as_ref().unwrap()
             )
@@ -196,6 +209,71 @@ impl Application for AppModel {
         tasks.push(app.update_title());
 
         (app, Task::batch(tasks))
+    }
+
+    fn dialog(&self) -> Option<Element<'_, Self::Message>> {
+        let nav_page = self.nav.data::<Page>(self.nav.active());
+
+        if nav_page.is_some()
+            && let Some(dialog_last_shown) = Some(self.dialog_last_shown)
+            && Some(*nav_page.unwrap()) == dialog_last_shown
+        {
+            return None;
+        }
+
+        let mut dialog_info = DialogInfo {
+            title: fl!("error"),
+            icon: widget::icon::from_name("dialog-error").size(64),
+            body: fl!("not-provided"),
+            debug_info: true,
+        };
+
+        match nav_page {
+            Some(Page::Distribution) if self.osrelease.is_none() => {
+                dialog_info.body = format!(
+                    "Failed to obtain os-release information:\n{}",
+                    self.osrelease_error.as_ref().unwrap()
+                )
+            }
+            Some(Page::Processor) if !self.lscpu_success => {
+                if let Some(lscpu) = self.lscpu.as_ref() {
+                    dialog_info.body = format!("lscpu:\n{}", lscpu)
+                }
+            }
+            Some(Page::PCIs) if !self.lspci_success => {
+                if let Some(lspci) = self.lspci.as_ref() {
+                    dialog_info.body = format!("lspci:\n{}", lspci)
+                }
+            }
+            Some(Page::USBs) if !self.lsusb_success => {
+                if let Some(lsusb) = self.lsusb.as_ref() {
+                    dialog_info.body = format!("lsusb:\n{}", lsusb)
+                }
+            }
+            _ => return None,
+        }
+
+        dialog_info.body = if dialog_info.debug_info {
+            format!(
+                "{body} \n\nFlatpak: {flatpak}\nVersion: {version}",
+                body = dialog_info.body,
+                flatpak = self.flatpak,
+                version = env!("CARGO_PKG_VERSION")
+            )
+        } else {
+            dialog_info.body
+        };
+
+        return Some(
+            widget::dialog()
+                .title(dialog_info.title)
+                .icon(dialog_info.icon)
+                .body(dialog_info.body)
+                .primary_action(
+                    widget::button::standard(fl!("dismiss")).on_press(Message::DismissDialog),
+                )
+                .into(),
+        );
     }
 
     fn header_start(&self) -> Vec<Element<'_, Self::Message>> {
@@ -238,23 +316,13 @@ impl Application for AppModel {
         ];
 
         let content: Element<Self::Message> = match page {
-            // Some(Page::Home) => {
-            //     widget::text::title1(fl!("wip")).into()
-            // }
             Some(Page::Distribution) => {
+                let mut list = widget::settings::section();
                 let osrelease = if self.osrelease.is_some() {
                     self.osrelease.as_ref().unwrap()
                 } else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(format!("Failed to fetch os-release information!\n\nFlatpak: {}\nVersion: {}\n\n{}", self.flatpak, env!("CARGO_PKG_VERSION"), self.osrelease_error.as_ref().unwrap()))
-                        .width(Length::Fill)
-                        .apply(widget::scrollable)
-                        .into();
+                    return self.error_page_widget();
                 };
-
-                let mut list = widget::settings::section();
 
                 list = list.add(settings::flex_item(
                     fl!("pretty-name"),
@@ -426,160 +494,95 @@ impl Application for AppModel {
             }
 
             Some(Page::Processor) => {
-                let Some(lscpu) = &self.lscpu else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
-                        .apply(widget::scrollable)
-                        .into();
-                };
+                if let Some(lscpu) = &self.lscpu
+                    && self.lscpu_success
+                {
+                    let lscpu = lscpu
+                        .lines()
+                        .map(|line: &str| {
+                            let (prefix, suffix) = line.split_once(':').unwrap();
+                            settings::flex_item(prefix, widget::text::body(suffix.trim()))
+                                .align_items(Alignment::Center)
+                                .into()
+                        })
+                        .collect::<Vec<Element<Message>>>();
 
-                if let Some(lscpu_str) = &self.lscpu {
-                    if lscpu_str.starts_with(fl!("error-occurred").as_str()) {
-                        return widget::Dialog::new()
-                            .title(fl!("error"))
-                            .icon(widget::icon::from_name("dialog-error").size(64))
-                            .body(format!("lscpu: {}", lscpu_str))
-                            .width(Length::Fill)
-                            .apply(widget::scrollable)
-                            .into();
-                    } else {
-                        let lscpu = lscpu
-                            .lines()
-                            .map(|line: &str| {
-                                let (prefix, suffix) = line.split_once(':').unwrap();
-                                settings::flex_item(prefix, widget::text::body(suffix.trim()))
-                                    .align_items(Alignment::Center)
-                                    .into()
-                            })
-                            .collect::<Vec<Element<Message>>>();
-
-                        let mut section = list_column();
-                        for item in lscpu {
-                            section = section.add(item);
-                        }
-                        return section
-                            .apply(widget::container)
-                            .padding(view_padding)
-                            .apply(widget::scrollable)
-                            .into();
+                    let mut section = list_column();
+                    for item in lscpu {
+                        section = section.add(item);
                     }
-                } else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
+                    return section
+                        .apply(widget::container)
+                        .padding(view_padding)
                         .apply(widget::scrollable)
                         .into();
+                } else {
+                    return self.error_page_widget();
                 }
             }
 
             Some(Page::PCIs) => {
-                let Some(lspci) = &self.lspci else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
-                        .apply(widget::scrollable)
-                        .into();
-                };
+                if let Some(lspci) = &self.lspci
+                    && self.lspci_success
+                {
+                    let lspci = lspci
+                        .lines()
+                        .map(|line: &str| {
+                            let (prefix, suffix) = line.split_once(": ").unwrap();
+                            settings::flex_item(suffix, widget::text::body(prefix))
+                                .align_items(Alignment::Center)
+                                .into()
+                        })
+                        .collect::<Vec<Element<Message>>>();
 
-                if let Some(lspci_str) = &self.lspci {
-                    if lspci_str.starts_with(fl!("error-occurred").as_str()) {
-                        return widget::Dialog::new()
-                            .title(fl!("error"))
-                            .icon(widget::icon::from_name("dialog-error").size(64))
-                            .body(format!("lspci: {}", lspci_str))
-                            .width(Length::Fill)
-                            .apply(widget::scrollable)
-                            .into();
-                    } else {
-                        let lspci = lspci
-                            .lines()
-                            .map(|line: &str| {
-                                let (prefix, suffix) = line.split_once(": ").unwrap();
-                                settings::flex_item(suffix, widget::text::body(prefix))
-                                    .align_items(Alignment::Center)
-                                    .into()
-                            })
-                            .collect::<Vec<Element<Message>>>();
-
-                        let mut section = list_column();
-                        for item in lspci {
-                            section = section.add(item);
-                        }
-                        return section
-                            .apply(widget::container)
-                            .padding(view_padding)
-                            .apply(widget::scrollable)
-                            .into();
+                    let mut section = list_column();
+                    for item in lspci {
+                        section = section.add(item);
                     }
-                } else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
+                    return section
+                        .apply(widget::container)
+                        .padding(view_padding)
                         .apply(widget::scrollable)
                         .into();
+                } else {
+                    return self.error_page_widget();
                 }
             }
+
             Some(Page::USBs) => {
-                let Some(lsusb) = &self.lsusb else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
-                        .apply(widget::scrollable)
-                        .into();
-                };
+                if let Some(lsusb) = &self.lsusb
+                    && self.lsusb_success
+                {
+                    let lsusb = lsusb
+                        .lines()
+                        .map(|line: &str| {
+                            let (prefix, suffix) = line.split_once(": ").unwrap();
+                            settings::flex_item(suffix, widget::text::body(prefix))
+                                .align_items(Alignment::Center)
+                                .into()
+                        })
+                        .collect::<Vec<Element<Message>>>();
 
-                if let Some(lsusb_str) = &self.lsusb {
-                    if lsusb_str.starts_with(fl!("error-occurred").as_str()) {
-                        return widget::Dialog::new()
-                            .title(fl!("error"))
-                            .icon(widget::icon::from_name("dialog-error").size(64))
-                            .body(format!("lsusb: {}", lsusb_str))
-                            .width(Length::Fill)
-                            .apply(widget::scrollable)
-                            .into();
-                    } else {
-                        let lsusb = lsusb
-                            .lines()
-                            .map(|line: &str| {
-                                let (prefix, suffix) = line.split_once(": ").unwrap();
-                                settings::flex_item(suffix, widget::text::body(prefix))
-                                    .align_items(Alignment::Center)
-                                    .into()
-                            })
-                            .collect::<Vec<Element<Message>>>();
-
-                        let mut section = list_column();
-                        for item in lsusb {
-                            section = section.add(item);
-                        }
-                        return section
-                            .apply(widget::container)
-                            .padding(view_padding)
-                            .apply(widget::scrollable)
-                            .into();
+                    let mut section = list_column();
+                    for item in lsusb {
+                        section = section.add(item);
                     }
-                } else {
-                    return widget::Dialog::new()
-                        .title(fl!("error"))
-                        .icon(widget::icon::from_name("dialog-error").size(64))
-                        .body(fl!("not-provided"))
-                        .width(Length::Fill)
+                    return section
+                        .apply(widget::container)
+                        .padding(view_padding)
                         .apply(widget::scrollable)
                         .into();
+                } else {
+                    return self.error_page_widget();
                 }
             }
-            None => widget::text::title1(fl!("no-page")).into(),
+
+            _ => widget::container(widget::text::title1(fl!("no-page")))
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(Alignment::Center)
+                .align_y(Alignment::Center)
+                .into(),
         };
 
         widget::container(content)
@@ -635,6 +638,12 @@ impl Application for AppModel {
             Message::UpdateConfig(config) => {
                 self.config = config;
             }
+
+            Message::DismissDialog => {
+                if let Some(page) = Some(*self.nav.data::<Page>(self.nav.active()).unwrap()) {
+                    self.dialog_last_shown = Some(page);
+                }
+            }
         }
         Task::batch(tasks)
     }
@@ -661,9 +670,19 @@ impl AppModel {
             Task::none()
         }
     }
+
+    pub fn error_page_widget(&self) -> Element<'_, Message> {
+        widget::container(widget::text::title2(fl!("error")))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_x(Alignment::Center)
+            .align_y(Alignment::Center)
+            .into()
+    }
 }
 
 /// The page to display in the application.
+#[derive(Copy, Clone, Eq, PartialEq)]
 pub enum Page {
     // Home,
     Distribution,
