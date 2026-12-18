@@ -78,8 +78,6 @@ impl Application for AppModel {
 
         let mut tasks = vec![];
 
-        let flatpak = PathBuf::from("/.flatpak-info").exists();
-
         let about = About::default()
             .name(fl!("app-title"))
             .icon(icon::from_name(Self::APP_ID))
@@ -88,7 +86,7 @@ impl Application for AppModel {
             .license("GPL-3.0-only")
             .links([
                 (fl!("support"), format!("{REPOSITORY}/issues").as_str()),
-                (fl!("repository"), REPOSITORY.into()),
+                (fl!("repository"), REPOSITORY),
             ])
             .developers([
                 ("Dexter Reed", "dreed4470@proton.me"),
@@ -141,7 +139,7 @@ impl Application for AppModel {
                     Err((_errors, config)) => config,
                 })
                 .unwrap_or_default(),
-            flatpak: flatpak,
+            flatpak: PathBuf::from("/.flatpak-info").exists(),
             lscpu: None,
             lscpu_success: true,
             lspci: None,
@@ -153,34 +151,34 @@ impl Application for AppModel {
             dialog_last_shown: None,
         };
 
-        let lscpu_cmd = std::process::Command::new("lscpu").output();
-        if lscpu_cmd.is_ok() {
-            app.lscpu = Some(String::from_utf8(lscpu_cmd.unwrap().stdout).unwrap());
-        } else if let Err(e) = lscpu_cmd {
-            app.lscpu = Some(e.to_string());
-            app.lscpu_success = false;
-            error!("lscpu command failed: {}", e);
+        match std::process::Command::new("lscpu").output() {
+            Ok(output) => app.lscpu = Some(String::from_utf8(output.stdout).unwrap()),
+            Err(e) => {
+                app.lscpu = Some(e.to_string());
+                app.lscpu_success = false;
+                error!("lscpu command failed: {}", e);
+            }
         }
 
-        let lspci_cmd = std::process::Command::new("lspci").output();
-        if lspci_cmd.is_ok() {
-            app.lspci = Some(String::from_utf8(lspci_cmd.unwrap().stdout).unwrap());
-        } else if let Err(e) = lspci_cmd {
-            app.lspci = Some(e.to_string());
-            app.lspci_success = false;
-            error!("lspci command failed: {}", e);
+        match std::process::Command::new("lspci").output() {
+            Ok(output) => app.lspci = Some(String::from_utf8(output.stdout).unwrap()),
+            Err(e) => {
+                app.lspci = Some(e.to_string());
+                app.lspci_success = false;
+                error!("lspci command failed: {}", e);
+            }
         }
 
-        let lsusb_cmd = std::process::Command::new("lsusb").output();
-        if lsusb_cmd.is_ok() {
-            app.lsusb = Some(String::from_utf8(lsusb_cmd.unwrap().stdout).unwrap());
-        } else if let Err(e) = lsusb_cmd {
-            app.lsusb = Some(e.to_string());
-            app.lsusb_success = false;
-            error!("lsusb command failed: {}", e);
+        match std::process::Command::new("lsusb").output() {
+            Ok(output) => app.lsusb = Some(String::from_utf8(output.stdout).unwrap()),
+            Err(e) => {
+                app.lsusb = Some(e.to_string());
+                app.lsusb_success = false;
+                error!("lsusb command failed: {}", e);
+            }
         }
 
-        app.osrelease = if flatpak {
+        app.osrelease = if app.flatpak {
             match &fs::read_to_string("/run/host/os-release") {
                 Ok(fs_string) => Some(OsRelease::from_str(fs_string).unwrap()),
                 Err(err) => {
@@ -201,7 +199,7 @@ impl Application for AppModel {
         if app.osrelease.is_none() {
             error!(
                 "failed to fetch os-release information (flatpak: {}): {}",
-                flatpak,
+                app.flatpak,
                 app.osrelease_error.as_ref().unwrap()
             )
         };
@@ -264,7 +262,7 @@ impl Application for AppModel {
             dialog_info.body
         };
 
-        return Some(
+        Some(
             widget::dialog()
                 .title(dialog_info.title)
                 .icon(dialog_info.icon)
@@ -273,7 +271,7 @@ impl Application for AppModel {
                     widget::button::standard(fl!("dismiss")).on_press(Message::DismissDialog),
                 )
                 .into(),
-        );
+        )
     }
 
     fn header_start(&self) -> Vec<Element<'_, Self::Message>> {
@@ -318,8 +316,8 @@ impl Application for AppModel {
         let content: Element<Self::Message> = match page {
             Some(Page::Distribution) => {
                 let mut list = widget::settings::section();
-                let osrelease = if self.osrelease.is_some() {
-                    self.osrelease.as_ref().unwrap()
+                let osrelease = if let Some(osrelease) = &self.osrelease {
+                    osrelease
                 } else {
                     return self.error_page_widget();
                 };
@@ -437,7 +435,7 @@ impl Application for AppModel {
                     },
                 ));
 
-                list = list.add_maybe(osrelease.support_end().unwrap_or_default().take().map(
+                list = list.add_maybe(osrelease.support_end().unwrap_or_default().map(
                     |support_end| {
                         settings::flex_item(
                             fl!("support-end"),
