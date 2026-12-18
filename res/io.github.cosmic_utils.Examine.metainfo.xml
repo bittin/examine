@@ -8,7 +8,6 @@
   <summary xml:lang="hu">Rendszerinformációk megtekintése</summary>
   <summary xml:lang="pl">Obejrzyj informacje o systemie</summary>
   <summary xml:lang="uk">Перегляд системної інформації</summary>
-  <summary xml:lang="uk">Перегляд системної інформації</summary>
   <developer id="page.codeberg.sungsphinx">
     <name>Dexter Reed</name>
   </developer>
@@ -46,10 +45,10 @@
   </screenshots>
   <releases>
     <!-- So I don't forget, release dates are YYYY-MM-DD. -->
-    <release version="2.1.0" date="2026-12-02" type="development">
+    <release version="3.0.0" date="2026-12-19" type="stable">
       <url>https://github.com/cosmic-utils/examine/releases/tag/2.1.0</url>
-      <!-- TODO: This release information would have been for 2.0.1, which was set to release 2026-04-05. However, the new release will be 2.1.0 instead. -->
-      <!-- So this *must* be filled out properly before tagging!! (And no, the date above will probably not be accurate :-]) -->
+      <!-- TODO: This release information would have been for 2.0.1, which was set to release 2026-04-05. However, the new release will be 3.0.0 instead. -->
+      <!-- So this *must* be filled out properly before tagging!! -->
       <description>
         <p>Translations added (GitHub usernames in parentheses):</p>
         <ul>
