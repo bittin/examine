@@ -8,7 +8,10 @@ mod i18n;
 mod icons;
 
 fn main() -> cosmic::iced::Result {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn,examine=info,warn")).init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("warn,examine=info,warn"),
+    )
+    .init();
     let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
     i18n::init(&requested_languages);
     icons::ICON_CACHE.get_or_init(|| Mutex::new(icons::IconCache::new()));

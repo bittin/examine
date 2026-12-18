@@ -1,15 +1,19 @@
 # General
 app-title = Examine
 about = About
-git-description = Git commit {$hash} on {$date}
 view = View
 no-page = Select a Page
+dismiss = Dismiss
+
+home = Home
 distribution = Distribution
 processor = Processor
 pci-devices = PCIs
 usb-devices = USBs
+
 not-provided = Not Provided
 wip = Work in Progress
+error = Whoops! Something has gone wrong.
 error-occurred = An error has occurred
 error-occurred-with-msg = An error has occurred: {$error}
 

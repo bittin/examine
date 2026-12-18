@@ -1,31 +1,43 @@
 [package]
-name = "examine"
-version = "2.0.0"
+name = "examine" # TODO: Rename to cosmic-ext-examine if/when fully decided.
+version = "3.0.0"
 edition = "2024"
+
+# Compiling time optimizations
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = true
 
 [dependencies]
 etc-os-release = { git = "https://github.com/gifnksm/etc-os-release", features = ["url", "date"] }
 futures-util = "0.3"
 i18n-embed-fl = "0.10"
-itertools = "0.14"
+itertools = "0.15"
 env_logger = "0.11"
 log = "0.4"
-open = "5.3"
-rust-embed = "8.11.0"
-tokio = { version = "1.49", features = ["full"] }
+open = "5.4.5"
+rust-embed = "8.14.0"
+tokio = { version = "1.54.1", features = ["full"] }
 url = "2.5"
 
 [dependencies.i18n-embed]
-version = "0.14"
+version = "0.16"
 features = ["fluent-system", "desktop-requester"]
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"
 default-features = false
-features = ["tokio", "winit", "wayland", "about"]
+features = ["tokio", "winit", "about"]
 
 [features]
-default = ["dbus-config", "wgpu", "xdg-portal"]
+default = ["wayland", "wgpu", "xdg-portal"]
+wayland = ["libcosmic/wayland"]
 wgpu = ["libcosmic/wgpu"]
 dbus-config = ["libcosmic/dbus-config"]
 xdg-portal = ["libcosmic/xdg-portal"]
