@@ -3,6 +3,17 @@ name = "examine" # TODO: Rename to cosmic-ext-examine if/when fully decided.
 version = "2.1.0"
 edition = "2024"
 
+# Compiling time optimizations
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = true
+
 [dependencies]
 etc-os-release = { git = "https://github.com/gifnksm/etc-os-release", features = ["url", "date"] }
 futures-util = "0.3"
