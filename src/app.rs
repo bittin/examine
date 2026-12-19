@@ -220,7 +220,7 @@ impl Application for AppModel {
         }
 
         let mut dialog_info = DialogInfo {
-            title: fl!("error"),
+            title: fl!("error-occurred"),
             icon: widget::icon::from_name("dialog-error").size(64),
             body: fl!("not-provided"),
             debug_info: true,
@@ -670,7 +670,7 @@ impl AppModel {
     }
 
     pub fn error_page_widget(&self) -> Element<'_, Message> {
-        widget::container(widget::text::title2(fl!("error")))
+        widget::container(widget::text::title2(fl!("error-occurred")))
             .width(Length::Fill)
             .height(Length::Fill)
             .align_x(Alignment::Center)

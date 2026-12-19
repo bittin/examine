@@ -13,8 +13,7 @@ usb-devices = USBs
 
 not-provided = Not Provided
 wip = Work in Progress
-error = Whoops! Something has gone wrong.
-error-occurred = An error has occurred
+error-occurred = Whoops! Something has gone wrong.
 error-occurred-with-msg = An error has occurred: {$error}
 
 # About
