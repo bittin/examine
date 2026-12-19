@@ -1,11 +1,11 @@
 {
     "id": "io.github.cosmic_utils.Examine",
     "runtime": "org.freedesktop.Platform",
-    "runtime-version": "25.08",
+    "runtime-version": "26.08",
     "sdk": "org.freedesktop.Sdk",
     "sdk-extensions": [
         "org.freedesktop.Sdk.Extension.rust-stable",
-        "org.freedesktop.Sdk.Extension.llvm21"
+        "org.freedesktop.Sdk.Extension.llvm23"
     ],
     "command": "examine",
     "finish-args": [
@@ -18,7 +18,7 @@
         "--filesystem=xdg-config/cosmic:ro"
     ],
     "build-options": {
-        "append-path": "/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm21/bin",
+        "append-path": "/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm23/bin",
         "build-args": [
             "--share=network"
         ],
@@ -35,15 +35,15 @@
             "name": "just",
             "buildsystem": "simple",
             "build-commands": [
-                "install -Dm0755 just /app/bin/just"
+                "install -Dm0755 just ${FLATPAK_DEST}/bin/just"
             ],
             "sources": [
                 {
                     "type": "archive",
                     "strip-components": 0,
                     "dest-filename": "just.tar.gz",
-                    "url": "https://github.com/casey/just/releases/download/1.46.0/just-1.46.0-x86_64-unknown-linux-musl.tar.gz",
-                    "sha256": "79966e6e353f535ee7d1c6221641bcc8e3381c55b0d0a6dc6e54b34f9db36eaa",
+                    "url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-x86_64-unknown-linux-musl.tar.gz",
+                    "sha256": "409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e",
                     "only_arches": [
                         "x86_64"
                     ]
@@ -52,8 +52,8 @@
                     "type": "archive",
                     "strip-components": 0,
                     "dest-filename": "just.tar.gz",
-                    "url": "https://github.com/casey/just/releases/download/1.46.0/just-1.46.0-aarch64-unknown-linux-musl.tar.gz",
-                    "sha256": "b81970c8247fa64cfb30d2a3da0e487e4253f9f2d01865ed5e7d53cdc7b02188",
+                    "url": "https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-aarch64-unknown-linux-musl.tar.gz",
+                    "sha256": "23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d",
                     "only_arches": [
                         "aarch64"
                     ]
@@ -71,8 +71,8 @@
                 {
                     "type": "git",
                     "url": "https://github.com/gregkh/usbutils.git",
-                    "tag": "v019",
-                    "commit": "d0c76b601b4b3ab9b2ab2647d604a8e3cce6d666",
+                    "tag": "v020",
+                    "commit": "ed4a892fecd9991e71cfd92a2205336f8c02a73a",
                     "x-checker-data": {
                         "type": "git",
                         "tag-pattern": "^v([\\d.]+)$"
@@ -98,11 +98,11 @@
                 {
                     "type": "git",
                     "url": "https://github.com/pop-os/cosmic-icons.git",
-                    "commit": "cd30ffd509bb6b289ac5d8ae26e2e30341e9b8cb"
+                    "commit": "f1a282a0822aed1f0083dd2ab2e6c65bd5b401eb"
                 }
             ],
             "build-commands": [
-                "just prefix=/app install"
+                "just prefix=${FLATPAK_DEST} install"
             ]
         },
         {
